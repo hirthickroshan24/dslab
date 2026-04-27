@@ -1,0 +1,111 @@
+# ===============================
+# IMPORT LIBRARIES
+# ===============================
+import pandas as pd
+import re
+import os
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.preprocessing import LabelEncoder
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+
+# ===============================
+# CHECK FILE IN DIRECTORY
+# ===============================
+print("Files in current folder:")
+print(os.listdir())
+
+# ===============================
+# LOAD DATASET (SMS SPAM)
+# ===============================
+# IMPORTANT: file should be in same folder
+# Name: SMSSpamCollection OR SMSSpamCollection.txt
+
+data = pd.read_csv("SMSSpamCollection", sep='\t', names=['label', 'message'])
+
+print("\nFirst 5 rows:")
+print(data.head())
+
+# ===============================
+# CLEAN TEXT
+# ===============================
+def clean(text):
+    text = str(text).lower()                  # lowercase
+    text = re.sub(r'[^a-zA-Z\s]', '', text)   # remove symbols
+    return text
+
+data['clean_text'] = data['message'].apply(clean)
+
+print("\nCleaned Text Sample:")
+print(data[['message', 'clean_text']].head())
+
+# ===============================
+# ENCODE LABELS
+# ===============================
+encoder = LabelEncoder()
+data['label_num'] = encoder.fit_transform(data['label'])
+
+print("\nEncoded Labels:")
+print(data[['label', 'label_num']].head())
+
+# ===============================
+# TEXT TO NUMBERS (TF-IDF)
+# ===============================
+vectorizer = TfidfVectorizer()
+X = vectorizer.fit_transform(data['clean_text'])
+y = data['label_num']
+
+print("\nTF-IDF Shape:", X.shape)
+
+# ===============================
+# TRAIN-TEST SPLIT
+# ===============================
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# ===============================
+# TRAIN MODEL
+# ===============================
+model = LogisticRegression()
+model.fit(X_train, y_train)
+
+# ===============================
+# EVALUATE MODEL
+# ===============================
+predictions = model.predict(X_test)
+
+print("\nAccuracy:", accuracy_score(y_test, predictions))
+
+# ===============================
+# PREDICT NEW MESSAGE
+# ===============================
+new_msg = ["Congratulations! You won a free lottery"]
+
+new_clean = [clean(new_msg[0])]
+new_vector = vectorizer.transform(new_clean)
+
+pred = model.predict(new_vector)[0]
+result = encoder.inverse_transform([pred])[0]
+
+print("\nNew Message:", new_msg[0])
+print("Prediction:", result)
+
+
+
+
+""""
+NLP (Text Processing & Classification)
+Text data was converted to lowercase for uniformity.
+Special characters and unwanted symbols were removed using regex.
+Labels were converted into numerical form using Label Encoding.
+TF-IDF vectorization was used to convert text into numerical features.
+Dataset was split into training and testing sets.
+Logistic Regression model was trained for classification.
+Model accuracy was calculated to evaluate performance.
+The model successfully classified text (e.g., spam or ham).
+New input text was tested and correctly predicted.
+The NLP model is effective for text classification tasks.
+
+"""
